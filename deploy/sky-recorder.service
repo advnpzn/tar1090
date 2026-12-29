@@ -1,0 +1,20 @@
+[Unit]
+Description=Sky recorder
+After=dump1090-fa.service
+
+[Service]
+User=sky-archive
+WorkingDirectory=/opt/sky/backend
+ExecStart=/opt/sky/backend/.venv/bin/python -B -m sky.recorder
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/sky
+RestrictAddressFamilies=AF_UNIX
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

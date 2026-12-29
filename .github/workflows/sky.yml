@@ -1,0 +1,37 @@
+name: Sky
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Archive and API tests
+        working-directory: apps/backend
+        run: |
+          uv sync --locked --python 3.13
+          uv run --locked ruff check sky tests
+          uv run --locked pytest -q
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: apps/sky/pnpm-lock.yaml
+      - name: Build and check Sky
+        working-directory: apps/sky
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm check
+          pnpm test
+          pnpm build
+          pnpm exec playwright install --with-deps chromium
+          node test-browser.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sky-${{ github.sha }}
+          path: apps/sky/dist/

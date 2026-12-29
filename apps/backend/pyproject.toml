@@ -1,0 +1,10 @@
+[project]
+name = "sky-archive"
+version = "1.0.0"
+requires-python = ">=3.13,<3.15"
+dependencies = ["fastapi>=0.120", "uvicorn>=0.35", "apsw>=3.51.3"]
+
+[dependency-groups]
+dev = ["pytest", "httpx", "ruff"]
+[tool.pytest.ini_options]
+pythonpath = ["."]

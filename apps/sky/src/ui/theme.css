@@ -1,0 +1,238 @@
+/* The optical sizes are separate aliases of the same variable design. */
+@font-face {
+  font-family: "Google Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  src: url("../fonts/google-sans-latin.woff2") format("woff2");
+  font-display: swap;
+  font-variation-settings: "opsz" 18;
+  unicode-range:
+    U+0000-024F, U+1E00-1EFF, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Google Sans Text";
+  font-style: normal;
+  font-weight: 400 700;
+  src: url("../fonts/google-sans-latin.woff2") format("woff2");
+  font-display: swap;
+  font-variation-settings: "opsz" 17;
+  unicode-range:
+    U+0000-024F, U+1E00-1EFF, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Google Sans Multilingual";
+  font-style: normal;
+  font-weight: 400 700;
+  src: url("../fonts/google-sans.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --md-ref-typeface-brand:
+    "Google Sans", "Google Sans Multilingual", sans-serif;
+  --md-ref-typeface-plain:
+    "Google Sans Text", "Google Sans Multilingual", sans-serif;
+  --md-sys-color-background: #fefbff;
+  --md-sys-color-primary: #6442d6;
+  --md-sys-color-on-primary: #fff;
+  --md-sys-color-primary-container: #9f86ff;
+  --md-sys-color-on-primary-container: #1e0060;
+  --md-sys-color-secondary-container: #dcdaf5;
+  --md-sys-color-on-secondary-container: #21182b;
+  --md-sys-color-tertiary-container: #f1d3f9;
+  --md-sys-color-on-tertiary-container: #271430;
+  --md-sys-color-on-surface: #1c1b1d;
+  --md-sys-color-on-surface-variant: #4d4256;
+  --md-sys-color-surface-container-lowest: #fff;
+  --md-sys-color-surface-container-low: #f8f1f6;
+  --md-sys-color-surface-container: #f2ecee;
+  --md-sys-color-surface-container-high: #ece7e9;
+  --md-sys-color-surface-container-highest: #e6e1e3;
+  --md-sys-color-outline: #787579;
+  --md-sys-color-outline-variant: #e8e0e8;
+  --md-sys-color-inverse-surface: #303030;
+  --md-sys-color-inverse-on-surface: #f5eff1;
+  --md-sys-color-error-container: #f9dedc;
+  --md-sys-color-on-error-container: #490909;
+  --md-sys-color-surface: var(--md-sys-color-background);
+  --md-sys-color-surface-variant: var(--md-sys-color-outline-variant);
+  --md-sys-color-secondary: var(--md-sys-color-on-surface-variant);
+  --md-sys-color-surface-tint: var(--md-sys-color-primary);
+  --md-sys-color-on-background: var(--md-sys-color-on-surface);
+  --md-sys-color-inverse-primary: var(--md-sys-color-primary-container);
+  --md-sys-color-scrim: #000;
+  --md-sys-color-shadow: #000;
+  --md-sys-color-error: #b3261e;
+  --body: var(--md-ref-typeface-plain);
+  --display: var(--md-ref-typeface-brand);
+  --background: var(--md-sys-color-background);
+  --surface: var(--md-sys-color-surface-container-low);
+  --container: var(--md-sys-color-surface-container);
+  --raised: var(--md-sys-color-surface-container-high);
+  --ink: var(--md-sys-color-on-surface);
+  --sub: var(--md-sys-color-on-surface-variant);
+  --accent: var(--md-sys-color-primary);
+  --tint: var(--md-sys-color-secondary-container);
+  --selected: var(--md-sys-color-on-secondary-container);
+  --line: var(--md-sys-color-outline-variant);
+  --hover: color-mix(in srgb, var(--ink) 8%, transparent);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --md-slider-active-track-height: 8px;
+  --md-slider-inactive-track-height: 8px;
+  --md-slider-inactive-track-color: var(--tint);
+  --md-slider-handle-height: 32px;
+  --md-slider-handle-width: 4px;
+  --md-slider-handle-shape: 4px;
+  --md-filter-chip-container-shape: 12px;
+  --md-filter-chip-label-text-font: var(--body);
+  --md-outlined-select-text-field-container-shape: 12px;
+  --md-outlined-select-text-field-input-text-font: var(--body);
+  --md-outlined-text-field-container-shape: 12px;
+  --md-outlined-text-field-input-text-font: var(--body);
+  --md-filled-button-container-height: 48px;
+  --md-filled-tonal-button-container-height: 48px;
+  --md-filled-tonal-button-container-shape: 100px;
+  --md-switch-selected-handle-color: var(--md-sys-color-on-primary);
+  --md-switch-selected-track-color: var(--accent);
+  --md-focus-ring-color: var(--accent);
+  --md-menu-container-shape: 16px;
+  --md-menu-container-color: var(--raised);
+  --md-sys-typescale-body-large-font: var(--body);
+  --md-sys-typescale-label-large-font: var(--body);
+  --md-sys-typescale-title-medium-font: var(--display);
+}
+:root.dark {
+  color-scheme: dark;
+  --md-sys-color-background: #141314;
+  --md-sys-color-primary: #9f86ff;
+  --md-sys-color-on-primary: #1a0056;
+  --md-sys-color-primary-container: #4b21bd;
+  --md-sys-color-on-primary-container: #e7deff;
+  --md-sys-color-secondary-container: #45455a;
+  --md-sys-color-on-secondary-container: #e2e0fb;
+  --md-sys-color-tertiary-container: #553f5d;
+  --md-sys-color-on-tertiary-container: #f7d8ff;
+  --md-sys-color-on-surface: #e6e1e3;
+  --md-sys-color-on-surface-variant: #cbc4cc;
+  --md-sys-color-surface-container-lowest: #0f0e0f;
+  --md-sys-color-surface-container-low: #1c1b1d;
+  --md-sys-color-surface-container: #211f21;
+  --md-sys-color-surface-container-high: #2b292b;
+  --md-sys-color-surface-container-highest: #363436;
+  --md-sys-color-outline: #928f94;
+  --md-sys-color-outline-variant: #4d4256;
+  --md-sys-color-inverse-surface: #e6e1e3;
+  --md-sys-color-inverse-on-surface: #323032;
+  --md-sys-color-error-container: #ff6240;
+  --md-sys-color-on-error-container: #490909;
+  --md-sys-color-error: #ffb4ab;
+}
+
+/* Violet keeps the reference palette. Other themes tint the same surface
+   hierarchy, leaving error and aircraft altitude colors independent. */
+:root[data-palette]:not([data-palette="Violet"]) {
+  --paper: #fff;
+  --md-sys-color-primary-container: color-mix(
+    in srgb,
+    var(--accent) 28%,
+    white
+  );
+  --md-sys-color-on-primary-container: color-mix(
+    in srgb,
+    var(--accent) 46%,
+    black
+  );
+  --md-sys-color-secondary-container: color-mix(
+    in srgb,
+    var(--accent) 18%,
+    white
+  );
+  --md-sys-color-on-secondary-container: var(
+    --md-sys-color-on-primary-container
+  );
+  --md-sys-color-tertiary-container: color-mix(
+    in srgb,
+    var(--detail-color) 22%,
+    white
+  );
+  --md-sys-color-on-tertiary-container: color-mix(
+    in srgb,
+    var(--detail-color) 40%,
+    black
+  );
+  --md-sys-color-background: color-mix(in srgb, var(--accent) 2%, var(--paper));
+  --md-sys-color-surface-container-low: color-mix(
+    in srgb,
+    var(--accent) 5%,
+    var(--paper)
+  );
+  --md-sys-color-surface-container: color-mix(
+    in srgb,
+    var(--accent) 8%,
+    var(--paper)
+  );
+  --md-sys-color-surface-container-high: color-mix(
+    in srgb,
+    var(--accent) 11%,
+    var(--paper)
+  );
+  --md-sys-color-surface-container-highest: color-mix(
+    in srgb,
+    var(--accent) 14%,
+    var(--paper)
+  );
+  --md-sys-color-outline-variant: color-mix(
+    in srgb,
+    var(--accent) 18%,
+    #ececec
+  );
+  --md-sys-color-on-surface: color-mix(in srgb, var(--accent) 10%, #151515);
+  --md-sys-color-on-surface-variant: color-mix(
+    in srgb,
+    var(--accent) 20%,
+    #414141
+  );
+}
+:root.dark[data-palette]:not([data-palette="Violet"]) {
+  --paper: #101112;
+  --md-sys-color-on-primary: color-mix(in srgb, var(--accent) 20%, black);
+  --md-sys-color-primary-container: color-mix(
+    in srgb,
+    var(--accent) 38%,
+    black
+  );
+  --md-sys-color-on-primary-container: color-mix(
+    in srgb,
+    var(--accent) 30%,
+    white
+  );
+  --md-sys-color-secondary-container: color-mix(
+    in srgb,
+    var(--accent) 29%,
+    #141414
+  );
+  --md-sys-color-tertiary-container: color-mix(
+    in srgb,
+    var(--detail-color) 42%,
+    #222
+  );
+  --md-sys-color-on-tertiary-container: color-mix(
+    in srgb,
+    var(--detail-color) 14%,
+    white
+  );
+  --md-sys-color-outline-variant: color-mix(
+    in srgb,
+    var(--accent) 22%,
+    #252525
+  );
+  --md-sys-color-on-surface: color-mix(in srgb, var(--accent) 14%, #eee);
+  --md-sys-color-on-surface-variant: color-mix(
+    in srgb,
+    var(--accent) 20%,
+    #ccc
+  );
+}

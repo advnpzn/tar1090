@@ -363,3 +363,17 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Sky
+.sky-data/
+*.db
+*.db-*
+*.sqlite*
+__pycache__/
+.pytest_cache/
+.venv/
+.ruff_cache/
+node_modules/
+dist/
+test-results/
+playwright-report/

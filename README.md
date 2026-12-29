@@ -1,5 +1,10 @@
-# tar1090
+# Sky
 
+[Live site](https://sky.advnpzn.dev/) | [Build, deployment and archive maintenance](SKY.md)
+
+This fork adds a Svelte and MapLibre flight explorer, a persistent SQLite recorder, public replay, aircraft profiles and receiver statistics. Use the [Sky deployment instructions](SKY.md) for the new application. The upstream installer below can overwrite the Sky web configuration.
+
+## Original tar1090 documentation
 
 ![Screenshot1](https://raw.githubusercontent.com/wiedehopf/tar1090/screenshots/screenshot3.png)
 

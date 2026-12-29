@@ -1,0 +1,19 @@
+[Unit]
+Description=Sky api
+After=dump1090-fa.service sky-recorder.service
+
+[Service]
+User=sky-archive
+WorkingDirectory=/opt/sky/backend
+ExecStart=/opt/sky/backend/.venv/bin/python -B -m uvicorn sky.api:app --host 127.0.0.1 --port 8755 --limit-concurrency 24 --no-access-log
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/var/lib/sky
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
