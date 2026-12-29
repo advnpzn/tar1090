@@ -208,6 +208,9 @@ try {
   await expect(workspace).toHaveAttribute("data-sheet", "peek");
   await drag(".grip", 80);
   await checkClosed();
+  await drag(".show-sheet", -80);
+  await tap("Hide panel");
+  await checkClosed();
   await tap("Show panel");
   await expect(workspace).toHaveAttribute("data-sheet", "full");
   await expect(panel).toHaveCSS("transition-duration", /0\.32s/);

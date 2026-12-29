@@ -714,13 +714,18 @@
     phone.current && sheet === "peek" ? peek + player : 0,
   );
   let opener = $state<HTMLButtonElement>(),
-    grip = $state<HTMLButtonElement>();
+    grip = $state<HTMLButtonElement>(),
+    hideButton = $state<HTMLButtonElement>();
   $effect(() => {
     if (phone.current && grip) return dragSheet(grip, setSheet, toggleSheet);
   });
   $effect(() => {
     if (phone.current && opener)
       return dragSheet(opener, setSheet, toggleSheet);
+  });
+  $effect(() => {
+    if (phone.current && hideButton)
+      return dragSheet(hideButton, setSheet, () => setSheet("hidden"));
   });
   function toggleSheet(focus = false) {
     if (expanded) setSheet("hidden", focus);
@@ -864,6 +869,7 @@
           {#if !expanded}
             <button
               class="hide-sheet"
+              bind:this={hideButton}
               aria-label="Hide panel"
               onclick={(e) => setSheet("hidden", e.detail === 0)}
             >
