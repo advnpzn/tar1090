@@ -6,7 +6,9 @@
   import Slider from "./ui/Slider.svelte";
   import Tip from "./ui/Tip.svelte";
 
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
+  import { dragSheet, type SheetPosition } from "./ui/sheet";
   import { get, set } from "idb-keyval";
   import { Dialog } from "bits-ui";
   import Symbol from "./ui/Symbol.svelte";
@@ -68,8 +70,16 @@
     base = $state(pref("base", "auto")),
     scale = $state(+pref("scale", "1")),
     external = $state(pref("external", "yes") === "yes");
-  let compact = $state(params.has("hideSideBar") || params.has("kiosk")),
-    expanded = $state(false),
+  const phone = new MediaQuery(
+    "(width < 560px), (width < 760px) and (height > 520px)",
+  );
+  const initiallyCompact = params.has("hideSideBar") || params.has("kiosk");
+  let compact = $state(initiallyCompact),
+    sideHidden = $derived(compact && !phone.current),
+    sheet = $state<SheetPosition>(
+      initial.length && !initiallyCompact ? "peek" : "hidden",
+    ),
+    expanded = $derived(sheet === "full"),
     filters = $state(false),
     settings = $state(false),
     savedOnly = $state(false),
@@ -261,7 +271,7 @@
     loadingTrack = false;
     clearSelection();
     filters = false;
-    expanded = t !== 0;
+    sheet = t === 0 ? "hidden" : "full";
     compact = false;
     table = false;
     tab = t;
@@ -291,7 +301,7 @@
     }
     selection = multi ? [...selection, a.hex] : [a.hex];
     compact = table = filters = false;
-    expanded = false;
+    sheet = "peek";
     if (located(a)) map?.fit([a]);
     if (tab === 0)
       history.pushState(
@@ -335,7 +345,7 @@
     cursor = at ? Math.min(Math.max(at, f.first), f.last) : f.last;
     history.replaceState(null, "", "?session=" + f.id + "&at=" + cursor);
     loadingTrack = true;
-    expanded = false;
+    sheet = "peek";
     const c = (sessionRequest = new AbortController());
     try {
       const [points, details] = await Promise.all([
@@ -361,7 +371,7 @@
       return;
     }
     cursor = at || minTime;
-    expanded = false;
+    sheet = "peek";
     playing = !at;
   }
   async function skip() {
@@ -406,6 +416,7 @@
       if (tab !== 0) navigate(0, false);
       selection = p.get("icao")!.toLowerCase().split(",");
       isolate = !p.has("noIsolation");
+      if (!compact) sheet = "peek";
     }
   }
   let pageController: AbortController;
@@ -648,12 +659,17 @@
       document.removeEventListener("visibilitychange", resume);
     };
   });
+  async function focusSearch() {
+    if (phone.current) sheet = "full";
+    await tick();
+    search?.focus();
+  }
   function shortcuts(e: KeyboardEvent) {
     const key = e.key.toLowerCase();
     if (settings || table) return;
     if ((e.metaKey || e.ctrlKey) && key === "k") {
       e.preventDefault();
-      search?.focus();
+      void focusSearch();
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -664,6 +680,7 @@
       return;
     if (key === "escape") {
       if (filters) filters = false;
+      else if (phone.current && sheet !== "hidden") setSheet("hidden", true);
       else close();
       return;
     }
@@ -675,7 +692,7 @@
       return;
     if (key === "/") {
       e.preventDefault();
-      search?.focus();
+      void focusSearch();
     }
     if (key === "l") labels = !labels;
     if (key === "m") multi = !multi;
@@ -684,7 +701,40 @@
     if (key === "?") settings = true;
     if (["q", "e", "w", "a", "s", "d"].includes(key)) map?.move(key);
   }
-  let height0 = 0;
+  let workspaceHeight = $state(0),
+    playerHeight = $state(0);
+  const player = $derived(cursor ? playerHeight + 8 : 0);
+  const peek = $derived(
+    Math.min(
+      workspaceHeight * 0.38,
+      Math.max(128, workspaceHeight - player - 190),
+    ),
+  );
+  const covered = $derived(
+    phone.current && sheet === "peek" ? peek + player : 0,
+  );
+  let opener = $state<HTMLButtonElement>(),
+    grip = $state<HTMLButtonElement>();
+  $effect(() => {
+    if (phone.current && grip) return dragSheet(grip, setSheet, toggleSheet);
+  });
+  $effect(() => {
+    if (phone.current && opener)
+      return dragSheet(opener, setSheet, toggleSheet);
+  });
+  function toggleSheet(focus = false) {
+    if (expanded) setSheet("hidden", focus);
+    else if (sheet === "hidden" && (cursor || selected))
+      setSheet("peek", focus);
+    else setSheet("full", focus);
+  }
+  async function setSheet(position: SheetPosition, focus = false) {
+    sheet = position;
+    if (focus) {
+      await tick();
+      (position === "hidden" ? opener : grip)?.focus({ preventScroll: true });
+    }
+  }
   let width = $state(
     Math.max(300, Math.min(520, Number(pref("width", "360")))),
   );
@@ -697,14 +747,6 @@
       return;
     width = Math.max(300, Math.min(520, innerWidth - 345, e.clientX - 20));
     localStorage.setItem("sky.width", String(width));
-  }
-  function swipe(e: TouchEvent) {
-    const d = e.changedTouches[0].clientY - height0;
-    if (d < -25) expanded = true;
-    if (d > 25) {
-      if (!expanded && selected) close();
-      else expanded = false;
-    }
   }
 </script>
 
@@ -755,9 +797,14 @@
 {:else}
   <main
     class={["workspace", { replaying: !!cursor }]}
+    bind:clientHeight={workspaceHeight}
+    data-sheet={sheet}
+    style:--covered={covered + "px"}
+    style:--player={player + "px"}
+    style:--peek={peek + "px"}
     style:--wide={width + "px"}
   >
-    <div class="mapWindow">
+    <div class="mapWindow" inert={phone.current && expanded}>
       {#await mapModule}
         <md-linear-progress
           class="mapProgress"
@@ -777,15 +824,20 @@
           {scale}
           {dark}
           {accent}
-          {compact}
+          compact={sideHidden}
+          {covered}
           center={config.center}
           zoom={Number(params.get("zoom")) || config.zoom}
           {overview}
         />
       {:catch}<p class="mapError">Map unavailable</p>{/await}
     </div>
-    {#if !compact}
-      <section class={["panel surface", { expanded }]}>
+    {#if !sideHidden}
+      <section
+        id="flight-panel"
+        class={["panel surface", { expanded }]}
+        inert={phone.current && sheet === "hidden"}
+      >
         <button
           class="resizer"
           aria-label="Resize aircraft panel"
@@ -798,18 +850,27 @@
             if (e.key === "ArrowRight") width = Math.min(520, width + 20);
           }}
         ></button>
-        <button
-          class="grip"
-          aria-label={expanded ? "Show map" : "Expand panel"}
-          aria-expanded={expanded}
-          ontouchstart={(e) => (height0 = e.touches[0].clientY)}
-          ontouchend={swipe}
-          onclick={() => (expanded = !expanded)}
-        >
-          {#if expanded}<Symbol name="expand_circle_down" size={20} />Show map{:else}<span
-              class="handle"
-            ></span>{/if}
-        </button>
+        <div class="sheet-bar">
+          <button
+            class="grip"
+            bind:this={grip}
+            aria-label={expanded ? "Show map" : "Expand panel"}
+            aria-expanded={expanded}
+            onclick={(e) => toggleSheet(e.detail === 0)}
+          >
+            {#if expanded}<Symbol name="expand_circle_down" size={20} />Show map
+            {:else}<span class="handle"></span>{/if}
+          </button>
+          {#if !expanded}
+            <button
+              class="hide-sheet"
+              aria-label="Hide panel"
+              onclick={(e) => setSheet("hidden", e.detail === 0)}
+            >
+              <Symbol name="expand_circle_down" size={22} />
+            </button>
+          {/if}
+        </div>
         <div class={["scroll", { hasDetail: !!selected }]}>
           {#if selected}
             {#key selected.hex}
@@ -927,7 +988,7 @@
                   bind:this={search}
                   bind:value={query}
                   placeholder={tab === 2 ? "Search aircraft" : "Search flights"}
-                  onfocus={() => (expanded = true)}
+                  onfocus={() => (sheet = "full")}
                 />{#if !query}<kbd>/</kbd>{/if}
               </div>
               {#if tab === 0}<button
@@ -948,7 +1009,7 @@
                   aria-expanded={filters}
                   onclick={() => {
                     filters = !filters;
-                    expanded = true;
+                    sheet = "full";
                   }}
                 >
                   <md-ripple></md-ripple>
@@ -1179,6 +1240,29 @@
       </section>
     {/if}
     <button
+      class="show-sheet surface"
+      bind:this={opener}
+      aria-label="Show panel"
+      aria-controls="flight-panel"
+      aria-expanded="false"
+      onclick={(e) => toggleSheet(e.detail === 0)}
+    >
+      <md-ripple></md-ripple>
+      {#if cursor}
+        <Symbol name={playing ? "play_arrow" : "history"} size={20} />
+        Playback {clock(cursor)}
+      {:else if selected}
+        <Symbol name="flight" size={20} />{selected.flight ||
+          selected.reg ||
+          selected.hex.toUpperCase()}
+      {:else if tab === 0}
+        Live aircraft <span class="badge">{visible.length}</span>
+      {:else}
+        {tab === 1 ? "Flight history" : "Aircraft directory"}
+      {/if}
+      <Symbol name="chevron_right" size={20} style="transform:rotate(-90deg)" />
+    </button>
+    <button
       aria-label="Toggle side panel"
       data-tip="Toggle side panel"
       class={["surface collapseBtn", { closed: compact }]}
@@ -1190,7 +1274,11 @@
         />{/if}
     </button>
     {#if cursor}
-      <div class="timeline surface">
+      <div
+        class="timeline surface"
+        bind:offsetHeight={playerHeight}
+        inert={phone.current && sheet === "hidden"}
+      >
         <div class="flex justify-between items-center gap-2">
           <span class="badge recorded">Playback</span>
           <b>{clock(cursor, true)}</b>

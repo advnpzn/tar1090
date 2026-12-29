@@ -26,6 +26,7 @@
     center,
     zoom,
     compact,
+    covered,
     scale,
     overview,
   }: {
@@ -41,6 +42,7 @@
     center: [number, number];
     zoom: number;
     compact: boolean;
+    covered: number;
     scale: number;
     overview: Point[];
   } = $props();
@@ -299,13 +301,13 @@
   });
   function padding() {
     const workspace = host.closest(".workspace")!;
-    // Phone layouts give the map its own grid cell. Only desktop overlays
-    // need space for a floating side panel and timeline.
-    if (getComputedStyle(workspace).display === "grid") {
-      const horizontal = host.clientHeight < 290;
+    const layout = getComputedStyle(workspace);
+    if (layout.display === "grid" || layout.getPropertyValue("--available")) {
+      const height = Math.max(0, host.clientHeight - covered);
+      const horizontal = height < 290;
       return {
-        top: Math.min(60, host.clientHeight * 0.4),
-        bottom: Math.min(horizontal ? 50 : 32, host.clientHeight * 0.33),
+        top: Math.min(60, height * 0.4),
+        bottom: covered + Math.min(horizontal ? 50 : 32, height * 0.33),
         left: 30,
         right: horizontal ? 30 : 78,
       };
@@ -357,6 +359,21 @@
         offset: [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2],
       });
     }
+  });
+  $effect(() => {
+    if (!ready || !covered) return;
+    // Recenter a selected flight when its card opens, preserving the zoom
+    // and any manual pan when the user slides the card away.
+    untrack(() => {
+      const target = planes.find((a) => a.hex === selection.at(-1));
+      if (!target || !located(target) || follow) return;
+      const pad = padding();
+      map.easeTo({
+        center: [target.lon, target.lat],
+        offset: [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2],
+        duration: 300,
+      });
+    });
   });
   onMount(() => {
     try {

@@ -6,6 +6,8 @@ Sky is a Svelte 5 aircraft explorer for a single dump1090-fa receiver. It ships 
 
 Sky uses the [Material 3 component reference](https://m3.material.io/components) and [Material Web](https://m3.material.io/develop/web). The app keeps top navigation on desktop and a bottom navigation bar and resizable sheet on phones. Sky shows connection problems in the Live view. Settings includes receiver and archive diagnostics.
 
+On phones, Live opens with the map filling the space between the header and navigation. Tap **Live aircraft** to open the list or drag the button up for a partial view. Drag the panel handle down or tap the down arrow to hide it. Reopening the panel preserves the selected flight and playback position.
+
 Under **Settings > Theme color**, choose Violet, Blue, Teal, Green, Amber or Rose. Sky saves the color on this device separately from the System, Light or Dark appearance setting. Violet is the default. The palettes in `apps/sky/src/ui/palettes.ts` also control the selected aircraft ring.
 
 The theme is in `apps/sky/src/ui/theme.css`. It defines light and dark color roles, typography and component tokens. The local Google Sans variable font uses optical size 18 for headings and 17 for the Google Sans Text body style. The browser preloads the Latin subset and can load the full font for other scripts. Material Symbols are bundled as individual rounded SVGs. The font and Material license files ship in `apps/sky/public`.

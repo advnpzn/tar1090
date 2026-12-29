@@ -82,8 +82,11 @@ try {
   }
   console.log(await p.locator(".timeline").innerText());
   await p.setViewportSize({ width: 390, height: 844 });
+  await p.locator(".hide-sheet").waitFor();
   await snap("replay");
   await p.getByRole("navigation").getByText("Live").click();
+  await expect(p.locator(".panel")).toBeHidden();
+  await p.locator(".show-sheet").waitFor();
   await snap("mobile");
   await p.getByRole("navigation").getByText("Aircraft").click();
   await p.locator(".row").first().click();

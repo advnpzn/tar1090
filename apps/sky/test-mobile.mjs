@@ -77,14 +77,42 @@ try {
   await page.locator(".timeline").waitFor();
   await page.evaluate(() => document.fonts.ready);
   const tap = (name) => page.getByRole("button", { name, exact: true }).tap();
+  const workspace = page.locator(".workspace");
+  const panel = page.locator(".panel");
+  const timeline = page.locator(".timeline");
+  async function settle() {
+    await workspace.evaluate(async (node) => {
+      // Rotation changes the measured player height after the first layout.
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      await Promise.all(
+        node
+          .getAnimations({ subtree: true })
+          .filter((a) => a instanceof CSSTransition)
+          .map((a) => a.finished.catch(() => {})),
+      );
+    });
+  }
+
+  async function checkClosed() {
+    await expect(workspace).toHaveAttribute("data-sheet", "hidden");
+    await expect(panel).toBeHidden();
+    await expect(timeline).toBeHidden();
+    await expect(page.locator(".show-sheet")).toBeVisible();
+    expect(await page.locator(".mapWindow").boundingBox()).toEqual(
+      await workspace.boundingBox(),
+    );
+  }
 
   async function checkLayout(width, height) {
     await page.setViewportSize({ width, height });
+    await settle();
     // A visible button may still be covered by a different overlay.
     const blocked = await page.evaluate(() => {
       const problems = [];
       for (const node of document.querySelectorAll(
-        "header button, .tools button, .timeline button, .timeline select, .timeline md-slider, .grip, .collapseBtn",
+        "header button, .tools button, .timeline button, .timeline select, .timeline md-slider, .grip, .hide-sheet, .show-sheet, .collapseBtn",
       )) {
         const r = node.getBoundingClientRect();
         if (!r.width || getComputedStyle(node).visibility === "hidden")
@@ -100,7 +128,12 @@ try {
           r.top < -1 ||
           r.bottom > innerHeight + 1
         )
-          problems.push(node.ariaLabel || node.innerText.trim());
+          problems.push({
+            control: node.ariaLabel || node.innerText.trim(),
+            hit: hit?.className,
+            x: r.x,
+            y: r.y,
+          });
       }
       for (const node of document.querySelectorAll(
         "body, .scroll, .timeline, nav",
@@ -121,6 +154,11 @@ try {
       await expect(page.locator(".tools")).toBeHidden();
       await checkLayout(width, height);
       await tap("Show map");
+      await checkClosed();
+      await checkLayout(width, height);
+      await tap("Show panel");
+      await expect(timeline).toBeVisible();
+      await expect(workspace).toHaveAttribute("data-sheet", "peek");
     } else {
       await tap("Toggle side panel");
       await expect(page.locator(".panel")).toHaveCount(0);
@@ -132,11 +170,53 @@ try {
   await checkLayout(320, 568);
   await tap("Play");
   await tap("Pause");
+  const slider = timeline.locator("md-slider");
+  const time = await slider.evaluate((node) => node.value);
+  await tap("Hide panel");
+  await checkClosed();
+  await tap("Show panel");
+  await expect(slider).toHaveJSProperty("value", time);
+  await settle();
   await tap("Map layers");
   await expect(page.getByText("Map style")).toBeVisible();
   await tap("Map layers");
   await tap("Return live");
   await expect(page.locator(".timeline")).toHaveCount(0);
+  await checkClosed();
+  await expect(page.locator(".show-sheet")).toContainText("Live aircraft");
+  const client = await page.context().newCDPSession(page);
+  async function drag(selector, dy) {
+    const rect = await page.locator(selector).boundingBox();
+    const x = rect.x + rect.width / 2;
+    const y = rect.y + rect.height / 2;
+    const top = () =>
+      panel.evaluate((node) => node.getBoundingClientRect().top);
+    const before = await top();
+    const touch = (type, delta) =>
+      client.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x, y: y + delta }],
+      });
+    await touch("touchStart", 0);
+    await touch("touchMove", dy);
+    await expect(workspace).toHaveAttribute("data-dragging", "");
+    expect((await top()) - before).toBeCloseTo(dy, 0);
+    await touch("touchEnd", dy);
+    await settle();
+  }
+  await drag(".show-sheet", -80);
+  await expect(workspace).toHaveAttribute("data-sheet", "peek");
+  await drag(".grip", 80);
+  await checkClosed();
+  await tap("Show panel");
+  await expect(workspace).toHaveAttribute("data-sheet", "full");
+  await expect(panel).toHaveCSS("transition-duration", /0\.32s/);
+  await settle();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await tap("Show map");
+  await checkClosed();
+  await expect(panel).toHaveCSS("transition-duration", "0s");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   for (const size of sizes) await checkLayout(...size);
   expect(errors).toEqual([]);
   console.log(

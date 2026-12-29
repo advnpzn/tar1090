@@ -294,7 +294,8 @@ nav .active .tab-icon {
 .resizer:hover {
   background: var(--tint);
 }
-.grip {
+.sheet-bar,
+.show-sheet {
   display: none;
 }
 .panelHeading {
@@ -1031,41 +1032,58 @@ th button {
   .stats {
     height: calc(100dvh - var(--head) - var(--nav));
   }
-  /* Keep the map, player and sheet in separate rows. The player can grow
-     with the text size without covering the other controls. */
+  /* The canvas stays full size. Move the player and sheet together without
+     allocating a new WebGL buffer on every frame of a drag. */
   .workspace {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto var(--sheet);
-    --sheet: max(38%, min(230px, 55%));
+    overflow: clip;
+    --available: calc(100dvh - var(--head) - var(--nav));
+    --slide: 320ms var(--ease);
+    --offset: 0px;
   }
-  .workspace.replaying {
-    --sheet: min(38%, max(128px, 100% - 340px));
+  .workspace[data-sheet="peek"] {
+    --offset: calc(var(--available) - var(--covered));
   }
-  .workspace:has(.closed) {
-    --sheet: 0px;
+  .workspace[data-sheet="hidden"] {
+    --offset: var(--available);
   }
   .mapWindow {
-    position: relative;
-    grid-area: 1 / 1;
+    bottom: var(--covered);
   }
-  .workspace:has(.panel.expanded) {
-    grid-template-rows: 0 auto minmax(0, 1fr);
+  .workspace .map {
+    height: var(--available);
   }
-  .workspace:has(.panel.expanded) .mapWindow {
-    position: absolute;
-    grid-row: 1 / -1;
+  .mapWindow:has(.layers) .map {
+    clip-path: inset(0 0 var(--covered));
+  }
+  .workspace[data-sheet="full"]:not([data-dragging]) .mapWindow {
     visibility: hidden;
+    transition: visibility 0s 320ms;
   }
   .legend,
   .resizer,
-  .collapseBtn:not(.closed) {
+  .collapseBtn {
     display: none;
   }
+  .panel,
+  .timeline {
+    transform: translateY(
+      clamp(0px, var(--drag-y, var(--offset)), var(--available))
+    );
+    transition:
+      transform var(--slide),
+      visibility 0s;
+  }
+  .workspace[data-sheet="hidden"]:not([data-dragging]) :is(.panel, .timeline) {
+    visibility: hidden;
+    transition:
+      transform var(--slide),
+      visibility 0s 320ms;
+  }
+  .workspace[data-dragging] :is(.panel, .timeline) {
+    transition: none;
+  }
   .panel {
-    position: relative;
-    grid-area: 3 / 1;
-    inset: auto;
+    inset: var(--player) 0 0;
     width: 100%;
     border-radius: 28px 28px 0 0;
     min-height: 0;
@@ -1075,12 +1093,58 @@ th button {
   .panel.expanded {
     border-radius: 0;
   }
+  .workspace[data-sheet="peek"]:not([data-dragging]) .scroll {
+    max-height: calc(var(--peek) - 44px);
+  }
+  .sheet-bar {
+    position: relative;
+    flex: none;
+    display: flex;
+    height: 44px;
+  }
   .grip {
     display: flex;
-    flex: none;
+    width: 100%;
     min-height: 44px;
     padding: 4px;
     touch-action: none;
+    user-select: none;
+    cursor: grab;
+  }
+  .hide-sheet {
+    position: absolute;
+    right: 6px;
+    padding: 10px;
+    width: 44px;
+    min-height: 44px;
+  }
+  .show-sheet.surface {
+    display: flex;
+    position: absolute;
+    z-index: 2;
+    bottom: 12px;
+    left: 50%;
+    padding: 10px 14px 10px 18px;
+    white-space: nowrap;
+    color: var(--ink);
+    touch-action: none;
+    user-select: none;
+    transform: translate(-50%, 80px);
+    visibility: hidden;
+    transition:
+      transform var(--slide),
+      visibility 0s 320ms;
+  }
+  .workspace[data-sheet="hidden"] .show-sheet {
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition: transform var(--slide);
+  }
+  .workspace[data-dragging] .show-sheet {
+    opacity: 0;
+  }
+  .workspace:not([data-sheet="hidden"]) .show-sheet {
+    pointer-events: none;
   }
   .grip .handle {
     width: 32px;
@@ -1106,12 +1170,11 @@ th button {
     padding: 0;
   }
   .timeline {
-    position: relative;
-    grid-area: 2 / 1;
-    inset: auto;
+    inset: 4px 8px auto;
     width: calc(100% - 16px);
     padding: 4px 12px 10px;
-    margin: 4px 8px;
+    margin: 0;
+    background: var(--surface);
   }
   .timeline b {
     font-size: 11px;
@@ -1417,7 +1480,7 @@ th button {
   }
   .maplibregl-ctrl-bottom-right {
     top: auto;
-    bottom: 0 !important;
+    bottom: var(--covered, 0px) !important;
     right: 0 !important;
   }
   .maplibregl-ctrl-attrib.maplibregl-compact {
