@@ -33,6 +33,7 @@ pnpm check
 pnpm test
 pnpm build
 CHROMIUM_PATH=/usr/bin/chromium node test-browser.mjs
+CHROMIUM_PATH=/usr/bin/chromium node test-mobile.mjs
 ```
 
 For a development archive, set SKY_DATA to a private directory outside the web root in both terminals. Set SKY_FEED, SKY_CHUNKS and SKY_HTML to override the receiver paths. Never point a development recorder at the production database.

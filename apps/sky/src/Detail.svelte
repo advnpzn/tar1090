@@ -109,7 +109,7 @@
     </button>
   </div>
   <AircraftImage {a} {photos} />
-  <div class="flex justify-between items-center">
+  <div class="flight-title flex justify-between items-center">
     <h1>{a.flight || a.reg || a.hex.toUpperCase()}</h1>
     <span class="badge">
       {live ? (stale ? "Delayed" : "Live") : "Recorded"}

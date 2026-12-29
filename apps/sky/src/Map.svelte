@@ -298,19 +298,26 @@
     return () => c.abort();
   });
   function padding() {
-    const mobile = innerWidth < 760;
+    const workspace = host.closest(".workspace")!;
+    // Phone layouts give the map its own grid cell. Only desktop overlays
+    // need space for a floating side panel and timeline.
+    if (getComputedStyle(workspace).display === "grid") {
+      const horizontal = host.clientHeight < 290;
+      return {
+        top: Math.min(60, host.clientHeight * 0.4),
+        bottom: Math.min(horizontal ? 50 : 32, host.clientHeight * 0.33),
+        left: 30,
+        right: horizontal ? 30 : 78,
+      };
+    }
     return {
       top: 55,
-      left:
-        !compact && !mobile
-          ? (parseInt(getComputedStyle(host).getPropertyValue("--wide")) ||
-              360) + 55
-          : 50,
+      left: compact
+        ? 50
+        : (parseInt(getComputedStyle(host).getPropertyValue("--wide")) || 360) +
+          55,
       right: 75,
-      bottom:
-        mobile && !compact
-          ? Math.min(host.clientHeight * 0.65, host.clientHeight - 110)
-          : 80,
+      bottom: 80,
     };
   }
   export function fit(
@@ -342,12 +349,14 @@
     const pts = planes.some(located) ? planes : overview;
     if (!fitted && pts.some(located)) untrack(() => fit(pts));
     const p = planes.find((a) => a.hex === selection.at(-1));
-    if (follow && p && located(p))
+    if (follow && p && located(p)) {
+      const pad = padding();
       map.easeTo({
         center: [p.lon, p.lat],
         duration: 450,
-        offset: [(padding().left - 75) / 2, (55 - padding().bottom) / 2],
+        offset: [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2],
       });
+    }
   });
   onMount(() => {
     try {

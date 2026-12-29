@@ -238,6 +238,14 @@ nav .active .tab-icon {
   position: relative;
   isolation: isolate;
 }
+.mapWindow {
+  position: absolute;
+  inset: 0;
+  container: map / size;
+}
+.mapWindow:has(.layers) {
+  z-index: 4;
+}
 .workspace .map {
   position: absolute;
   inset: 0;
@@ -697,6 +705,10 @@ details p {
 }
 .timeline b {
   font: 500 14px/20px var(--body);
+  text-align: center;
+}
+.timeline .link {
+  white-space: nowrap;
 }
 .playback-actions {
   gap: 4px;
@@ -984,7 +996,7 @@ th button {
     grid-template-columns: 1fr 1fr;
   }
 }
-@media (max-width: 759px) {
+@media (width < 560px), (width < 760px) and (height > 520px) {
   :root {
     --head: 64px;
     --pad: 12px;
@@ -1019,31 +1031,58 @@ th button {
   .stats {
     height: calc(100dvh - var(--head) - var(--nav));
   }
+  /* Keep the map, player and sheet in separate rows. The player can grow
+     with the text size without covering the other controls. */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto var(--sheet);
+    --sheet: max(38%, min(230px, 55%));
+  }
+  .workspace.replaying {
+    --sheet: min(38%, max(128px, 100% - 340px));
+  }
+  .workspace:has(.closed) {
+    --sheet: 0px;
+  }
+  .mapWindow {
+    position: relative;
+    grid-area: 1 / 1;
+  }
+  .workspace:has(.panel.expanded) {
+    grid-template-rows: 0 auto minmax(0, 1fr);
+  }
+  .workspace:has(.panel.expanded) .mapWindow {
+    position: absolute;
+    grid-row: 1 / -1;
+    visibility: hidden;
+  }
   .legend,
   .resizer,
   .collapseBtn:not(.closed) {
     display: none;
   }
   .panel {
-    inset: auto 0 0;
+    position: relative;
+    grid-area: 3 / 1;
+    inset: auto;
     width: 100%;
     border-radius: 28px 28px 0 0;
-    height: 38%;
-    min-height: min(230px, 55%);
-    max-height: 94%;
-    transition: height 0.26s var(--ease);
+    min-height: 0;
+    max-height: none;
     z-index: 3;
   }
   .panel.expanded {
-    height: 92%;
+    border-radius: 0;
   }
   .grip {
     display: flex;
-    min-height: 28px;
-    padding: 10px;
+    flex: none;
+    min-height: 44px;
+    padding: 4px;
     touch-action: none;
   }
-  .grip span {
+  .grip .handle {
     width: 32px;
     height: 4px;
     background: var(--sub);
@@ -1067,11 +1106,12 @@ th button {
     padding: 0;
   }
   .timeline {
-    bottom: max(38%, min(230px, 55%));
+    position: relative;
+    grid-area: 2 / 1;
+    inset: auto;
     width: calc(100% - 16px);
-    right: 8px;
     padding: 4px 12px 10px;
-    margin-bottom: 6px;
+    margin: 4px 8px;
   }
   .timeline b {
     font-size: 11px;
@@ -1079,15 +1119,6 @@ th button {
   .timeline .link {
     font-size: 12px;
     padding: 4px;
-  }
-  .replaying .panel.expanded {
-    height: 70%;
-  }
-  .replaying .panel.expanded ~ .timeline {
-    bottom: 70%;
-  }
-  .replaying .closed ~ .timeline {
-    bottom: 0;
   }
   .playback-actions select {
     width: 62px;
@@ -1136,24 +1167,10 @@ th button {
   .segments button {
     padding-inline: 10px;
   }
-  .maplibregl-ctrl-bottom-right {
-    bottom: auto !important;
-    top: 0;
-    right: 62px !important;
-  }
-  .maplibregl-ctrl-attrib {
-    font: 400 11px/16px var(--body) !important;
-  }
   .tools .layers {
     max-width: calc(100vw - 96px);
     max-height: calc(60dvh - 110px);
     right: 56px;
-  }
-  .mapError {
-    top: 84px;
-    bottom: auto;
-    right: 72px;
-    max-width: 60vw;
   }
   .toast {
     bottom: calc(var(--nav) + 8px);
@@ -1183,6 +1200,228 @@ th button {
   .panel:not(.expanded) .detail h1 {
     font-size: 24px;
     line-height: 32px;
+  }
+}
+@media (width < 560px) and (height < 730px) {
+  /* Leave room for the callsign in the short sheet. The photo and
+     photographer credit stay together in the expanded view. */
+  .replaying .panel:not(.expanded) .detail :is(.photo, .fallback) {
+    display: none;
+  }
+  .replaying .panel:not(.expanded) .detail > * + * {
+    margin-top: 2px;
+  }
+}
+/* Side-by-side phone layout keeps navigation, map and playback in reach
+   after rotation, including on short landscape displays. */
+@media (min-width: 560px) and (max-height: 520px) {
+  :root {
+    --head: 60px;
+    --pad: 8px;
+  }
+  header {
+    padding-inline: max(8px, env(safe-area-inset-left))
+      max(8px, env(safe-area-inset-right));
+  }
+  .brand img {
+    width: 32px;
+    height: 32px;
+  }
+  .brand b {
+    font-size: 22px;
+  }
+  nav {
+    position: static;
+    transform: none;
+    gap: 0;
+  }
+  nav button {
+    width: clamp(65px, 11vw, 90px);
+    padding: 2px 0;
+    gap: 0;
+  }
+  .actions {
+    gap: 0;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: min(46%, 328px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    margin-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .workspace:has(.closed) {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  .mapWindow {
+    position: relative;
+    grid-area: 1 / 2;
+  }
+  .collapseBtn.surface {
+    grid-area: 1 / 2;
+    left: 6px;
+    width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
+  .panel {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1 / -1;
+    border-radius: 0 18px 18px 0;
+    width: auto;
+    max-height: none;
+  }
+  .detail :is(.photo, .fallback) {
+    height: clamp(92px, 32dvh, 148px);
+    margin: 4px 0 8px;
+  }
+  .detail h1 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .detail > * + * {
+    margin-top: 6px;
+  }
+  .scroll {
+    padding: 4px 10px 14px;
+  }
+  .resizer,
+  .search kbd,
+  .legend {
+    display: none;
+  }
+  .timeline {
+    position: relative;
+    grid-area: 2 / 2;
+    inset: auto;
+    width: auto;
+    margin: 4px;
+    padding: 0 6px 4px;
+    border-radius: 16px;
+  }
+  .timeline b,
+  .timeline .badge,
+  .playback-actions small {
+    font-size: 11px;
+  }
+  .timeline .link {
+    font-size: 12px;
+    padding: 4px;
+  }
+  .playback-actions select {
+    width: 62px;
+    padding-inline: 6px;
+  }
+  .playback-actions .primary {
+    padding-inline: 12px;
+  }
+  .stats {
+    padding: 12px max(16px, env(safe-area-inset-right)) 20px
+      max(16px, env(safe-area-inset-left));
+  }
+  .statCards {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mapWindow .maplibregl-ctrl-bottom-right {
+    top: auto;
+    bottom: 0 !important;
+  }
+}
+/* In the shortest landscape view the player fits under the details,
+   leaving the full height for the flight path. */
+@media (min-width: 560px) and (max-height: 370px) {
+  .replaying:has(.panel) {
+    grid-template-columns: clamp(272px, 46%, 328px) minmax(0, 1fr);
+  }
+  .replaying:has(.panel) .mapWindow {
+    grid-row: 1 / -1;
+  }
+  .replaying .panel {
+    grid-row: 1;
+  }
+  .replaying .panel ~ .timeline {
+    grid-column: 1;
+  }
+  .replaying .detail > :is(:first-child, .flight-title) {
+    order: -1;
+  }
+  .replaying .detail {
+    display: flex;
+    flex-direction: column;
+  }
+  .replaying .detail .link {
+    align-self: flex-start;
+  }
+  .timeline .badge {
+    padding: 2px 5px;
+    font-size: 10px;
+  }
+  .playback-actions {
+    gap: 2px;
+  }
+  .playback-actions button,
+  .playback-actions .primary,
+  .playback-actions button:last-child {
+    width: 44px;
+    padding: 0;
+  }
+  .playback-actions select {
+    width: 58px;
+    padding-inline: 4px;
+  }
+}
+@media (width < 640px) and (orientation: landscape) {
+  .brand b {
+    display: none;
+  }
+}
+@container map (width < 760px) {
+  .mapError {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: min(320px, 100% - 24px);
+  }
+  .maplibregl-ctrl-attrib {
+    font: 400 11px/16px var(--body) !important;
+  }
+  .maplibregl-ctrl-bottom-right {
+    right: 60px !important;
+    top: 0;
+    bottom: auto !important;
+  }
+}
+@container map (height < 290px) {
+  .tools,
+  .stack {
+    display: flex;
+    padding: 0;
+  }
+  .tools {
+    gap: 6px;
+    top: 6px;
+    right: 6px;
+  }
+  .stack button {
+    width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+  .tools .layers {
+    top: 50px;
+    right: 0;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - var(--head) - var(--nav, 0px) - 70px);
+  }
+  .maplibregl-ctrl-bottom-right {
+    top: auto;
+    bottom: 0 !important;
+    right: 0 !important;
+  }
+  .maplibregl-ctrl-attrib.maplibregl-compact {
+    margin: 3px !important;
   }
 }
 @media (max-width: 375px) {

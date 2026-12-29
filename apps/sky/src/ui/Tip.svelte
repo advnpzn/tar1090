@@ -14,6 +14,7 @@
       const button = (e.target as Element)?.closest<HTMLElement>("[data-tip]");
       if (!button || (e instanceof PointerEvent && e.pointerType !== "mouse"))
         return;
+      if (e.type === "focusin" && !button.matches(":focus-visible")) return;
       clear();
       timer = setTimeout(() => {
         if (!button.isConnected) return;

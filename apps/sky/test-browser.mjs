@@ -129,10 +129,23 @@ try {
     await expect(p.locator(".count")).not.toHaveText(String(size));
     await p.getByRole("searchbox").clear();
   }
-  await p.setViewportSize({ width: 390, height: 844 });
-  expect(await p.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(
-    390,
-  );
+  for (const [width, height] of [
+    [390, 844],
+    [568, 320],
+  ]) {
+    await p.setViewportSize({ width, height });
+    expect(
+      await p.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    const area = await p.locator(".mapWindow").boundingBox();
+    const message = await p.locator(".mapError").boundingBox();
+    expect(message.x).toBeGreaterThanOrEqual(area.x);
+    expect(message.y).toBeGreaterThanOrEqual(area.y);
+    expect(message.x + message.width).toBeLessThanOrEqual(area.x + area.width);
+    expect(message.y + message.height).toBeLessThanOrEqual(
+      area.y + area.height,
+    );
+  }
   expect(errors).toEqual([]);
   console.log(
     "Live updates, filters, archive failure, table, saved aircraft, palettes and mobile passed",

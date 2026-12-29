@@ -11,6 +11,7 @@
   import close from "@material-symbols/svg-400/rounded/close.svg?raw";
   import dark_mode from "@material-symbols/svg-400/rounded/dark_mode.svg?raw";
   import explore from "@material-symbols/svg-400/rounded/explore.svg?raw";
+  import expand_circle_down from "@material-symbols/svg-400/rounded/expand_circle_down.svg?raw";
   import flight from "@material-symbols/svg-400/rounded/flight.svg?raw";
   import flight_takeoff from "@material-symbols/svg-400/rounded/flight_takeoff.svg?raw";
   import fullscreen from "@material-symbols/svg-400/rounded/fullscreen.svg?raw";
@@ -53,6 +54,7 @@
     close,
     dark_mode,
     explore,
+    expand_circle_down,
     flight,
     flight_takeoff,
     fullscreen,

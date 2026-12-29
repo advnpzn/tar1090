@@ -757,31 +757,33 @@
     class={["workspace", { replaying: !!cursor }]}
     style:--wide={width + "px"}
   >
-    {#await mapModule}
-      <md-linear-progress
-        class="mapProgress"
-        indeterminate
-        aria-label="Loading map"
-      ></md-linear-progress>
-    {:then mod}
-      <mod.default
-        bind:this={map}
-        planes={visible}
-        {paths}
-        {selection}
-        {select}
-        bind:follow
-        bind:labels
-        bind:base
-        {scale}
-        {dark}
-        {accent}
-        {compact}
-        center={config.center}
-        zoom={Number(params.get("zoom")) || config.zoom}
-        {overview}
-      />
-    {:catch}<p class="mapError">Map unavailable</p>{/await}
+    <div class="mapWindow">
+      {#await mapModule}
+        <md-linear-progress
+          class="mapProgress"
+          indeterminate
+          aria-label="Loading map"
+        ></md-linear-progress>
+      {:then mod}
+        <mod.default
+          bind:this={map}
+          planes={visible}
+          {paths}
+          {selection}
+          {select}
+          bind:follow
+          bind:labels
+          bind:base
+          {scale}
+          {dark}
+          {accent}
+          {compact}
+          center={config.center}
+          zoom={Number(params.get("zoom")) || config.zoom}
+          {overview}
+        />
+      {:catch}<p class="mapError">Map unavailable</p>{/await}
+    </div>
     {#if !compact}
       <section class={["panel surface", { expanded }]}>
         <button
@@ -798,13 +800,15 @@
         ></button>
         <button
           class="grip"
-          aria-label="Resize panel"
-          data-tip="Resize panel"
+          aria-label={expanded ? "Show map" : "Expand panel"}
+          aria-expanded={expanded}
           ontouchstart={(e) => (height0 = e.touches[0].clientY)}
           ontouchend={swipe}
           onclick={() => (expanded = !expanded)}
         >
-          <span></span>
+          {#if expanded}<Symbol name="expand_circle_down" size={20} />Show map{:else}<span
+              class="handle"
+            ></span>{/if}
         </button>
         <div class={["scroll", { hasDetail: !!selected }]}>
           {#if selected}
