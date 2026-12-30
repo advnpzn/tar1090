@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { feedback, nativeSwitch } from "./haptics.svelte";
   const uid = $props.id();
   let {
     label,
@@ -15,6 +16,14 @@
 <label for={uid} class={["toggle", { box }]}>
   {#if box}<md-checkbox id={uid} aria-label={label} {checked} onchange={update}
     ></md-checkbox>
+  {:else if nativeSwitch && feedback.enabled}
+    <input
+      type="checkbox"
+      {...{ switch: true }}
+      id={uid}
+      aria-label={label}
+      bind:checked
+    />
   {:else}<md-switch
       id={uid}
       aria-label={label}

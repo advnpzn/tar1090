@@ -1,5 +1,6 @@
 <script lang="ts">
   import Toggle from "./ui/Toggle.svelte";
+  import { pulse } from "./ui/haptics.svelte";
 
   import { onMount, untrack } from "svelte";
   import {
@@ -52,11 +53,32 @@
     loadingStyle = $state(true),
     started = $state(false),
     failed = $state(false),
+    raster = $state(false),
     menu = $state(false),
     heat = $state(false),
     error = $state("");
   let fitted = false,
     previous = new Map<string, string>();
+  let bearing = $state(0);
+  let needle = $state<SVGGElement>();
+  function resetBearing() {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    needle?.getAnimations().forEach((animation) => animation.cancel());
+    if (Math.abs(bearing) < 0.1 && !reduced) {
+      needle?.animate(
+        {
+          transform: [
+            "rotate(0deg)",
+            "rotate(-18deg)",
+            "rotate(6deg)",
+            "rotate(0deg)",
+          ],
+        },
+        { duration: 360, easing: "ease-out" },
+      );
+    }
+    map.resetNorth({ duration: reduced ? 0 : 480 });
+  }
   let style = $derived(base === "auto" ? (dark ? "dark" : "liberty") : base);
   const source = (id: string) => map.getSource(id) as GeoJSONSource;
   function icon(fill: string, big: boolean) {
@@ -182,12 +204,14 @@
           s.layers = s.layers.filter(
             (layer) => !layer.id.startsWith("highway-shield"),
           );
+          raster = false;
           map.setStyle(s, { diff: false });
         }
       })
       .catch(() => {
         if (!ctl.signal.aborted) {
           error = "Using fallback map";
+          raster = true;
           map.setStyle(
             {
               version: 8,
@@ -382,10 +406,11 @@
         container: host,
         center,
         zoom,
-        attributionControl: { compact: true },
+        attributionControl: false,
         maxPitch: 0,
       });
       map.on("error", (e) => console.warn("Map resource", e.error?.message));
+      map.on("rotate", () => (bearing = map.getBearing()));
       map.on("style.load", setup);
       map.on("idle", () => {
         if (ready) loadingStyle = false;
@@ -412,7 +437,10 @@
           { layers: ["planes"] },
         )[0];
         const p = planes.find((a) => a.hex === f?.id);
-        if (p) select(p);
+        if (p) {
+          pulse(e.originalEvent);
+          select(p);
+        }
       });
       map.on("mousemove", (e) => {
         if (ready)
@@ -443,6 +471,20 @@
     ></md-linear-progress>
   {/if}
   {#if error}<span class="mapError">{error}</span>{/if}
+  <div class="map-credit">
+    {#if !raster}
+      <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">
+        &copy; OpenMapTiles
+      </a>
+    {/if}
+    <a
+      href="https://www.openstreetmap.org/copyright"
+      target="_blank"
+      rel="noreferrer"
+    >
+      &copy; OpenStreetMap
+    </a>
+  </div>
   <aside class="tools">
     <div class="stack">
       <button
@@ -475,10 +517,32 @@
       </button><button
         aria-label="Reset bearing"
         data-tip="Reset bearing"
-        onclick={() => map.resetNorth()}
+        onclick={resetBearing}
       >
         <md-ripple></md-ripple>
-        <Symbol name="explore" />
+        <svg
+          class="compass"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <circle
+            cx="12"
+            cy="12"
+            r="9.3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+          />
+          <g transform={`rotate(${-bearing} 12 12)`}>
+            <g bind:this={needle} style="transform-origin:12px 12px">
+              <path d="M12 4.4 15.6 12H8.4Z" fill="#e14442" />
+              <path d="M12 19.6 8.4 12H15.6Z" fill="currentColor" />
+              <circle cx="12" cy="12" r="1.3" fill="var(--surface)" />
+            </g>
+          </g>
+        </svg>
       </button><button
         aria-label="Map layers"
         data-tip="Map layers"

@@ -122,6 +122,11 @@ export function normalize(f: Frame): Aircraft[] {
 const receiver = globalThis.location?.pathname.startsWith("/tar1090/")
   ? "/tar1090"
   : "";
+export class HttpError extends Error {
+  constructor(readonly status: number) {
+    super("Unavailable " + status);
+  }
+}
 export async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
   const r = await fetch(url.startsWith("/") ? receiver + url : url, {
     signal: signal
@@ -129,7 +134,7 @@ export async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
       : AbortSignal.timeout(9000),
     cache: "no-store",
   });
-  if (!r.ok) throw Error("Unavailable " + r.status);
+  if (!r.ok) throw new HttpError(r.status);
   return r.json();
 }
 export const api = <T>(url: string, signal?: AbortSignal) =>

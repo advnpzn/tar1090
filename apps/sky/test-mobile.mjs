@@ -32,6 +32,17 @@ try {
     serviceWorkers: "block",
   });
   const errors = [];
+  let photos = false;
+  const requests = [];
+  await page.addInitScript(() => {
+    window.pulses = [];
+    Object.defineProperty(navigator, "vibrate", {
+      value(ms) {
+        window.pulses.push(ms);
+        return true;
+      },
+    });
+  });
   page.on("pageerror", (err) => errors.push(err.message));
   const flight = {
     id: 1,
@@ -52,9 +63,23 @@ try {
         layers: [],
         glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
       });
+    if (hostname === "photos.test")
+      return route.fulfill({ path: "public/sky-flight-192.png" });
     if (hostname !== "127.0.0.1") return route.abort();
     if (pathname === "/sky-config.json")
-      return respond({ photos: false, routes: false });
+      return respond({ photos, routes: false });
+    if (pathname.endsWith("/photo")) {
+      requests.push(pathname);
+      return respond({
+        photos: [
+          {
+            thumbnail: { src: "https://photos.test/flight.png" },
+            photographer: "Test photographer",
+            link: "https://photos.test/source",
+          },
+        ],
+      });
+    }
     if (pathname === "/data/receiver.json") return respond({ refresh: 1000 });
     if (pathname === "/data/aircraft.json")
       return respond({ now: Date.now() / 1000, aircraft: [] });
@@ -112,7 +137,7 @@ try {
     const blocked = await page.evaluate(() => {
       const problems = [];
       for (const node of document.querySelectorAll(
-        "header button, .tools button, .timeline button, .timeline select, .timeline md-slider, .grip, .hide-sheet, .show-sheet, .collapseBtn",
+        "header button, .tools button, .map-credit a, .timeline button, .timeline select, .timeline md-slider, .grip, .hide-sheet, .show-sheet, .collapseBtn",
       )) {
         const r = node.getBoundingClientRect();
         if (!r.width || getComputedStyle(node).visibility === "hidden")
@@ -221,6 +246,47 @@ try {
   await expect(panel).toHaveCSS("transition-duration", "0s");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   for (const size of sizes) await checkLayout(...size);
+  expect(requests).toEqual([]);
+  photos = true;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4190/");
+  await expect(page.locator(".map")).toHaveAttribute("aria-busy", "false", {
+    timeout: 30000,
+  });
+  await checkClosed();
+  expect(requests).toEqual([]);
+  await expect(page.locator(".map-credit")).not.toContainText("OpenFreeMap");
+  const bearing = page.locator(".compass > g");
+  await page.locator(".map canvas").press("Shift+ArrowRight");
+  await expect(bearing).toHaveAttribute(
+    "transform",
+    /rotate\(-15(\.0+)? 12 12\)/,
+  );
+  await tap("Reset bearing");
+  await expect(bearing).toHaveAttribute("transform", "rotate(0 12 12)");
+  expect(await page.evaluate(() => window.pulses)).toEqual([10]);
+  await tap("History");
+  const image = page.locator(".row .tile-image img").first();
+  await expect(image).toBeVisible();
+  await image.evaluate((img) => img.decode());
+  await expect(page.locator(".tile-credit").first()).toHaveAttribute(
+    "href",
+    "https://photos.test/source",
+  );
+  await page.locator(".tile-open").first().tap();
+  await expect(page.locator(".photo img")).toBeVisible();
+  expect(requests).toEqual(["/api/v1/aircraft/800001/photo"]);
+  await tap("Settings");
+  await page.getByRole("switch", { name: "Haptic feedback" }).tap();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("sky.haptics")))
+    .toBe("no");
+  const n = await page.evaluate(() => window.pulses.length);
+  await page.getByText("About Sky", { exact: true }).tap();
+  await expect(page.locator(".credits a").first()).toHaveText("OpenFreeMap");
+  await tap("Close settings");
+  await tap("Reset bearing");
+  expect(await page.evaluate(() => window.pulses.length)).toBe(n);
   expect(errors).toEqual([]);
   console.log(
     "Live and replay controls passed at",

@@ -9,6 +9,12 @@
   import { onMount, tick, untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { dragSheet, type SheetPosition } from "./ui/sheet";
+  import {
+    feedback,
+    hasHaptics,
+    nativeSwitch,
+    tapFeedback,
+  } from "./ui/haptics.svelte";
   import { get, set } from "idb-keyval";
   import { Dialog } from "bits-ui";
   import Symbol from "./ui/Symbol.svelte";
@@ -32,11 +38,11 @@
     fullTrack,
     local,
     replayAt,
-    color,
   } from "./data";
   import Playback from "./playback.worker?worker";
   import type SkyMap from "./Map.svelte";
   import AircraftImage from "./AircraftImage.svelte";
+  import AircraftTile from "./AircraftTile.svelte";
   import { country } from "./country";
   import Detail from "./Detail.svelte";
   const mapModule = import("./Map.svelte");
@@ -501,6 +507,7 @@
       labels: labels ? "yes" : "no",
       scale: String(scale),
       external: external ? "yes" : "no",
+      haptics: feedback.enabled ? "yes" : "no",
     }))
       localStorage.setItem("sky." + key, value);
   });
@@ -713,6 +720,9 @@
   const covered = $derived(
     phone.current && sheet === "peek" ? peek + player : 0,
   );
+  const tilePhotos = $derived(
+    config.photos && external && !(phone.current && sheet === "hidden"),
+  );
   let opener = $state<HTMLButtonElement>(),
     grip = $state<HTMLButtonElement>(),
     hideButton = $state<HTMLButtonElement>();
@@ -755,12 +765,16 @@
   }
 </script>
 
-<svelte:window onkeydown={shortcuts} onpopstate={route} />
+<svelte:window
+  onkeydown={shortcuts}
+  onpopstate={route}
+  onclickcapture={tapFeedback}
+/>
 <Tip />
 <header>
   <button class="brand" onclick={() => navigate(0)}>
     <md-ripple></md-ripple>
-    <img alt="" src="./sky-material.svg" /><b>{config.name}</b>
+    <img alt="" src="./sky-flight.svg" /><b>{config.name}</b>
   </button>
   <nav aria-label="Main navigation">
     {#each tabs as item, i}
@@ -1112,26 +1126,18 @@
                   Clear selection ({selection.length})
                 </button>{/if}
               {#each visible.slice(0, shown) as a (a.hex)}
-                <button class="row" onclick={() => select(a)}>
-                  <md-ripple></md-ripple>
-                  <span class="icon" style:color={color(a.alt)}>
-                    {#if located(a)}<Symbol
-                        name="flight"
-                        style={"transform:rotate(" + (a.track || 0) + "deg)"}
-                      />{:else}<Symbol name="location_off" />{/if}
-                  </span>
-                  <span>
-                    <strong>{a.flight || a.hex.toUpperCase()}</strong><small>
-                      {a.reg || a.hex.toUpperCase()}
-                      {a.type || ""}
-                    </small>
-                  </span>
-                  <span class="ml-auto text-right">
-                    <b>{alt(a.alt, metric)}</b><small>
-                      {speed(a.gs, metric)}
-                    </small>
-                  </span><Symbol name="chevron_right" />
-                </button>
+                <AircraftTile
+                  {a}
+                  kind="live"
+                  photos={tilePhotos}
+                  open={() => select(a)}
+                  title={a.flight || a.hex.toUpperCase()}
+                  subtitle={[a.reg || a.hex.toUpperCase(), a.type]
+                    .filter(Boolean)
+                    .join(" ")}
+                  primary={alt(a.alt, metric)}
+                  secondary={speed(a.gs, metric)}
+                />
               {:else}
                 <div class="empty">
                   <div class="radar"><Symbol name="radar" size={26} /></div>
@@ -1161,15 +1167,18 @@
                   <md-ripple></md-ripple>
                   Show more aircraft
                 </button>{/if}
-              {#if savedOnly}{#each saved as code}<button
-                    class="row"
-                    onclick={() => openProfile(code)}
-                  >
-                    <md-ripple></md-ripple>
-                    <Symbol name="star" />{code.toUpperCase()}<Symbol
-                      name="chevron_right"
-                    />
-                  </button>{/each}{/if}
+              {#if savedOnly}{#each saved as code (code)}
+                  <AircraftTile
+                    a={{ hex: code, ts: 0 }}
+                    kind="saved"
+                    photos={tilePhotos}
+                    open={() => openProfile(code)}
+                    title={code.toUpperCase()}
+                    subtitle="Saved aircraft"
+                    primary=""
+                    secondary=""
+                  />
+                {/each}{/if}
               <div class="sectionBar">
                 <h2><Symbol name="history" />Recent flights</h2>
                 <button class="link" onclick={() => navigate(1)}>
@@ -1179,7 +1188,7 @@
               </div>
               {#each recent
                 .filter((f) => matches(f, query))
-                .slice(0, 5) as f}{@render flightRow(f)}{:else}<p>
+                .slice(0, 5) as f (f.id)}{@render flightRow(f)}{:else}<p>
                   {archive === "offline"
                     ? "Archive unavailable"
                     : "No recent recordings"}
@@ -1209,16 +1218,18 @@
           {#if (tab === 2 || tab === 1) && !session && !selected}
             {#each list as f (f.id)}
               {#if tab === 2 && !profile}
-                <button class="row" onclick={() => openProfile(f.hex)}>
-                  <md-ripple></md-ripple>
-                  <span class="icon"><Symbol name="flight" /></span><span>
-                    <strong>{f.reg || f.hex.toUpperCase()}</strong><small>
-                      {f.type || "Unknown type"} / {f.hex.toUpperCase()}
-                    </small>
-                  </span><span class="ml-auto">
-                    <b>{f.sightings}</b><small>Sessions</small>
-                  </span><Symbol name="chevron_right" />
-                </button>
+                <AircraftTile
+                  a={f}
+                  kind="directory"
+                  photos={tilePhotos}
+                  open={() => openProfile(f.hex)}
+                  title={f.reg || f.hex.toUpperCase()}
+                  subtitle={(f.type || "Unknown type") +
+                    " / " +
+                    f.hex.toUpperCase()}
+                  primary={String(f.sightings)}
+                  secondary={f.sightings === 1 ? "Session" : "Sessions"}
+                />
               {:else}{@render flightRow(f)}{/if}
             {:else}
               {#if !loading && !failure}<div class="empty">
@@ -1359,26 +1370,20 @@
   </main>
 {/if}
 {#snippet flightRow(f: Flight)}
-  <button class="row" onclick={() => openFlight(f)}>
-    <md-ripple></md-ripple>
-    <span class="icon"><Symbol name="flight_takeoff" /></span>
-    <span>
-      <strong>{f.flight || f.hex.toUpperCase()}</strong><small>
-        {f.reg || f.hex.toUpperCase()}
-        {f.type || ""}
-      </small>
-    </span>
-    <span class="ml-auto text-right">
-      <b>{clock(f.last)}</b><small>
-        {new Date(f.last * 1000).toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })}
-      </small>
-    </span>
-    <Symbol name="chevron_right" />
-  </button>
+  <AircraftTile
+    a={f}
+    kind="flight"
+    photos={tilePhotos}
+    open={() => openFlight(f)}
+    title={f.flight || f.hex.toUpperCase()}
+    subtitle={[f.reg || f.hex.toUpperCase(), f.type].filter(Boolean).join(" ")}
+    primary={clock(f.last)}
+    secondary={new Date(f.last * 1000).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    })}
+  />
 {/snippet}
 <Dialog.Root bind:open={settings}>
   <Dialog.Portal>
@@ -1420,10 +1425,16 @@
         />
       </div>
       <Toggle label="Flight labels" bind:checked={labels} />
+      {#if hasHaptics}
+        <Toggle
+          label={nativeSwitch ? "Switch haptics" : "Haptic feedback"}
+          bind:checked={feedback.enabled}
+        />
+      {/if}
       <Toggle label="Aircraft photos and routes" bind:checked={external} />
       <small>
-        On selection, Sky can send the aircraft ID to Planespotters and the live
-        callsign to ADSBdb.
+        Sky looks up visible aircraft photos on Planespotters. Selecting a live
+        flight can send its callsign to ADSBdb for route details.
       </small>
       <button
         class="soft"
@@ -1448,8 +1459,18 @@
       <details>
         <summary>About Sky</summary>
         <p>
-          Sky. Built on tar1090 by Matthias Wirth and contributors, dump1090-fa
-          and tar1090-db. GPL v2 or later.
+          Sky is built on tar1090 by Matthias Wirth and contributors. This
+          receiver uses stream1090, readsb and tar1090-db. GPL v2 or later.
+        </p>
+        <p class="credits">
+          Maps by <a href="https://openfreemap.org/">OpenFreeMap</a>, rendered
+          with
+          <a href="https://maplibre.org/">MapLibre</a>. Tiles &copy;
+          <a href="https://openmaptiles.org/">OpenMapTiles</a>. Data &copy;
+          <a href="https://www.openstreetmap.org/copyright">
+            OpenStreetMap contributors
+          </a>
+          under the Open Database License.
         </p>
         <a class="link" href="https://github.com/advnpzn/tar1090">
           Project repository

@@ -8,6 +8,10 @@ Sky uses the [Material 3 component reference](https://m3.material.io/components)
 
 On phones, Live opens with the map filling the space between the header and navigation. Tap **Live aircraft** to open the list or drag the button up for a partial view. Drag the panel handle down or tap the down arrow to hide it. Reopening the panel preserves the selected flight and playback position.
 
+The compass follows the map bearing. Tap it to return to north. Sky respects reduced motion. Map credits are in **Settings > About Sky**, with linked OpenMapTiles and OpenStreetMap credits in the map corner.
+
+Touch browsers with vibration support have a **Haptic feedback** preference. On iPhones with WebKit switch support, **Switch haptics** uses native switches so the browser can provide feedback on direct taps. The hardware and the device's system settings determine whether feedback is felt.
+
 Under **Settings > Theme color**, choose Violet, Blue, Teal, Green, Amber or Rose. Sky saves the color on this device separately from the System, Light or Dark appearance setting. Violet is the default. The palettes in `apps/sky/src/ui/palettes.ts` also control the selected aircraft ring.
 
 The theme is in `apps/sky/src/ui/theme.css`. It defines light and dark color roles, typography and component tokens. The local Google Sans variable font uses optical size 18 for headings and 17 for the Google Sans Text body style. The browser preloads the Latin subset and can load the full font for other scripts. Material Symbols are bundled as individual rounded SVGs. The font and Material license files ship in `apps/sky/public`.
@@ -80,7 +84,7 @@ The hostname-specific Cloudflare cache rule bypasses live data, rolling history,
 
 Sky archives all observed flight sessions, including detections without positions. Times in the API are Unix seconds in UTC. The UI renders local time. The recorder imports the available compressed snapshots on startup and then samples once per second. The snapshot timestamp is the observation time. Repeated position and telemetry combinations are skipped. A gap of 15 minutes starts a new session. A session describes receiver contact, not a whole journey. Historical route and arrival guesses are not recorded. Short gaps in decoder availability and older history outside the import window cannot be reconstructed.
 
-All archived records are publicly readable. The API listens on loopback only and provides no write routes. Photos are fetched on selection using a fixed Planespotters endpoint for previously observed identifiers. The browser can also request a reported route by live callsign from ADSBdb. The Settings panel disables both features locally. Configure the default center and provider flags in apps/sky/public/sky-config.json before building. Receiver coordinates are not inferred. Preferences and saved aircraft are local to the browser.
+All archived records are publicly readable. The API listens on loopback only and provides no write routes. With **Aircraft photos and routes** enabled, visible tiles and aircraft details request Planespotters thumbnails for previously observed identifiers. The browser shares photo metadata across views, prioritizes the selected flight and skips queued tiles that have scrolled out of view. Each photographer credit links to the original photo. Selecting a live aircraft can also request a reported route by callsign from ADSBdb. The Settings panel disables both features locally. Configure the default center and provider flags in apps/sky/public/sky-config.json before building. Receiver coordinates are not inferred. Preferences and saved aircraft are local to the browser.
 
 ```sh
 systemctl status sky-recorder sky-api sky-backup.timer

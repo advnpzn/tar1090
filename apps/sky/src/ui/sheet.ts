@@ -1,3 +1,5 @@
+import { pulse } from "./haptics.svelte";
+
 export type SheetPosition = "hidden" | "peek" | "full";
 
 // The grip and the map's reopen button share one pointer gesture. Only these
@@ -53,8 +55,11 @@ export function dragSheet(
       // Browsers can omit the synthetic click immediately after a swipe.
       // Handle touch taps here and keep native clicks for mouse and keyboard.
       handled = moved || e.pointerType === "touch";
-      if (!moved && handled) tap();
-      else if (moved && Math.abs(dy) >= 24) {
+      if (!moved && handled) {
+        pulse(e);
+        tap();
+      } else if (moved && Math.abs(dy) >= 24) {
+        pulse(e);
         if (dy > 0) settle("hidden");
         else if (
           workspace.dataset.sheet === "hidden" &&
