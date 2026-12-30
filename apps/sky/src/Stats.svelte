@@ -5,7 +5,12 @@
   import Symbol from "./ui/Symbol.svelte";
   let { metric }: { metric: boolean } = $props();
   type Row = { ts: number; peak: number; rate: number };
-  type Sample = { messages: number; noise: number; signal: number; ts: number };
+  type Sample = {
+    messages: number | null;
+    noise: number | null;
+    signal: number | null;
+    ts: number;
+  };
   type Summary = {
     sessions: number;
     aircraft: number;
@@ -173,7 +178,10 @@
       </div>
       <section>
         <h2><Symbol name="cell_tower" />Receiver samples</h2>
-        <p>Last hour in range. Recorded every 10 seconds.</p>
+        <p>
+          Last hour in range. Recorded every 10 seconds. Network feeds omit
+          receiver signal and noise levels.
+        </p>
         <div class="tableScroll">
           <table>
             <thead>

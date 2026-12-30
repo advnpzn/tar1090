@@ -73,6 +73,28 @@ def test_database(tmp_path, monkeypatch):
     assert restored.execute("select count(*) from points").get == 4
 
 
+def test_network_and_local_receiver_stats(tmp_path, monkeypatch):
+    db = connect(tmp_path)
+    monkeypatch.setattr(recorder, "FEED", tmp_path)
+    path = tmp_path / "stats.json"
+    stats = {"start": 40, "end": 100, "messages": 90, "remote": {"modes": 100}}
+    path.write_text(json.dumps({"last1min": stats}))
+    recorder.ingest(db, frame(100))
+    stats.update(messages=0, local={"signal": -18, "noise": -34})
+    path.write_text(json.dumps({"last1min": stats}))
+    recorder.ingest(db, frame(110))
+    assert list(
+        db.execute("SELECT messages,signal,noise FROM samples ORDER BY ts")
+    ) == [
+        (1.5, None, None),
+        (0, -18, -34),
+    ]
+    assert db.execute("SELECT rates,readings FROM rollups WHERE period=3600").get == (
+        1.5,
+        2,
+    )
+
+
 def test_import(tmp_path):
     db = connect(tmp_path)
     (tmp_path / "chunks.json").write_text('{"chunks_all":["current_small.gz"]}')

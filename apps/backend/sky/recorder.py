@@ -176,7 +176,8 @@ def ingest(db, frame, importing=False):
         try:
             stats = json.loads((FEED / "stats.json").read_bytes())["last1min"]
             rate = stats["messages"] / max(1, stats["end"] - stats["start"])
-            local = stats["local"]
+            # Network-only readsb counts messages without local SDR power data.
+            local = stats.get("local") or {}
         except (OSError, ValueError, KeyError):
             rate, local = None, {}
         db.execute(

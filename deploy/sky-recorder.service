@@ -1,6 +1,6 @@
 [Unit]
 Description=Sky recorder
-After=dump1090-fa.service
+After=readsb.service dump1090-fa.service
 
 [Service]
 User=sky-archive

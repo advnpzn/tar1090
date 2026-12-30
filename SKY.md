@@ -1,6 +1,6 @@
 # Sky
 
-Sky is a Svelte 5 aircraft explorer for a single dump1090-fa receiver. It ships with an independent Python recorder, a read-only FastAPI archive, and a web build served by Lighttpd. See [Sky](https://sky.advnpzn.dev/) and [the preview](https://sky.advnpzn.dev/next/).
+Sky is a Svelte 5 aircraft explorer for a single ADS-B receiver. It ships with an independent Python recorder, a read-only FastAPI archive, and a web build served by Lighttpd. See [Sky](https://sky.advnpzn.dev/) and [the preview](https://sky.advnpzn.dev/next/).
 
 ## Interface
 
@@ -16,7 +16,11 @@ Register individual Material Web controls in `src/ui/material.ts`. Svelte compon
 
 ## Receiver requirements
 
-The deployment scripts target this Debian 13 Pi with the stock tar1090 Lighttpd socket on port 8504, dump1090-fa writing to /run/dump1090-fa, tar1090 writing chunks in /run/tar1090 and tar1090-db under /usr/local/share/tar1090/html. They use sudo, systemd, Python 3.13 at /usr/bin/python3, uv, Node 24 or newer and pnpm 10.34.10. Check local paths before installing on a different host.
+The deployment scripts target this Debian 13 Pi with the stock tar1090 Lighttpd socket on port 8504, tar1090 writing chunks in /run/tar1090 and tar1090-db under /usr/local/share/tar1090/html. They use sudo, systemd, Python 3.13 at /usr/bin/python3, uv, Node 24 or newer and pnpm 10.34.10. Check local paths before installing on a different host.
+
+The Pi runs [stream1090](https://github.com/mgrone/stream1090) on its RTL-SDR. It sends timestamped messages over a private Unix socket to [readsb](https://github.com/wiedehopf/readsb). The decoder publishes one-second JSON in `/run/readsb`. Systemd creates `/run/dump1090-fa` as a compatibility link so the recorder, history and existing web routes use the same data. Sky records message rates from both decoder formats. Receiver-wide signal and noise are unavailable in readsb network mode. Existing values remain in the archive.
+
+The existing `fr24feed` service connects to readsb using Beast TCP at `127.0.0.1:30005`. Its sharing key stays in `/etc/fr24feed.ini`. Leave the receiver type set to `beast-tcp` so only stream1090 opens the dongle. Follow the [receiver deployment notes](deploy/receiver/README.md) for boot checks, building the binaries and rollback.
 
 The original shell installer downloads upstream code and can replace the socket configuration. Use the Sky commands below for this fork. The stock HTML, static reference database and history generator remain installed.
 
@@ -103,4 +107,4 @@ The endpoints below take GET requests under /api/v1. Search pages return items a
 
 ## Credits
 
-Sky retains the tar1090 project license and credits. See LICENSE. Live observations come from dump1090-fa. Registration and type data come from the installed tar1090-db. MapLibre renders OpenFreeMap with OpenStreetMap and OpenMapTiles attribution. Photos link to the photographer's original page. This display is for observation only.
+Sky retains the tar1090 project license and credits. See LICENSE. Live observations come from stream1090 and readsb. The archive also contains observations from dump1090-fa. Registration and type data come from the installed tar1090-db. MapLibre renders OpenFreeMap with OpenStreetMap and OpenMapTiles attribution. Photos link to the photographer's original page. This display is for observation only.

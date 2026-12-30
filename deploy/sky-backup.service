@@ -1,6 +1,6 @@
 [Unit]
 Description=Sky backup
-After=dump1090-fa.service sky-recorder.service
+After=sky-recorder.service
 
 [Service]
 User=sky-archive

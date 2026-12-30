@@ -1,0 +1,23 @@
+[Unit]
+Description=Sky RTL-SDR demodulator for readsb
+Wants=readsb.service
+After=readsb.service
+PartOf=readsb.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User=sky-radio
+Group=sky-radio
+SupplementaryGroups=plugdev
+ExecStart=/usr/bin/socat -U UNIX-CONNECT:/run/sky-radio/input/avr.sock "EXEC:/opt/sky/receiver/stream1090 -s 2.4 -u 12 -q -d /etc/sky/rtlsdr.ini"
+Restart=always
+RestartSec=3
+TimeoutStopSec=8
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
